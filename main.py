@@ -50,35 +50,38 @@ if __name__ == '__main__':
     individual_traps = {}
     Path(os.path.join(Config.ASSETS_ROOT, "geojson", "traps")).mkdir(exist_ok=True)
     for index, trap in all_traps.iterrows():
-        trap_data = get_trap(trap["code"])
+        trap_data_df = get_trap(trap["code"])
+        trap_data_df.to_file(os.path.join(Config.ASSETS_ROOT, "geojson", "traps", "{}.geojson".format(trap["code"])),
+                          driver="GeoJSON")
+        trap_data = trap_data_df.to_dict(orient="records")[0]
         trap_plant_species = get_trap_plant_species(trap["code"])
         nb_plant_families = len(trap_plant_species["family"].unique())
         trap_infos = get_trap_general_info(trap["code"])
         individual_traps[index] = {
+            "date": trap_infos["start_date"].iloc[0],
             "locality": trap_infos["locality"].iloc[0],
             "prefecture": trap_infos["prefecture"].iloc[0],
             "region": trap_infos["region"].iloc[0],
             "collectors": trap_infos["collectors"][0],
-            "zone": translate_label(trap_data["zone"][0]),
-            "vegetation": translate_label(trap_data["vegetation"][0]),
-            "soil_main": translate_label(trap_data["soil_main"][0]),
-            "soil_secondary": translate_label(trap_data["soil_secondary"][0]),
-            "river": translate_label(trap_data["river"][0]),
-            "waste_pollution": [translate_label(trap_data["waste_pollution"][0]), get_numeric_level(trap_data, "waste_pollution")],
-            "anthropization": [translate_label(trap_data["anthropization"][0]), get_numeric_level(trap_data, "anthropization")],
-            "phytosanitary_products": translate_label(trap_data["phytosanitary_products"][0]),
-            "livestock": translate_label(trap_data["livestock"][0]),
-            "logging": translate_label(trap_data["logging"][0]),
-            "fire_marks": translate_label(trap_data["fire_marks"][0]),
-            "mining_related_activity": translate_label(trap_data["mining_related_activity"][0]),
-            "elevation": trap_data["elevation"][0],
-            "start_date": trap_data["start_date"][0],
-            "end_date": trap_data["end_date"][0],
-            "total_tsetse": trap_data["total_tsetse"][0],
+            "zone": translate_label(trap_data["zone"]),
+            "vegetation": translate_label(trap_data["vegetation"]),
+            "soil_main": translate_label(trap_data["soil_main"]),
+            "soil_secondary": translate_label(trap_data["soil_secondary"]),
+            "river": translate_label(trap_data["river"]),
+            "waste_pollution": [translate_label(trap_data["waste_pollution"]), get_numeric_level(trap_data_df, "waste_pollution")],
+            "anthropization": [translate_label(trap_data["anthropization"]), get_numeric_level(trap_data_df, "anthropization")],
+            "phytosanitary_products": translate_label(trap_data["phytosanitary_products"]),
+            "livestock": translate_label(trap_data["livestock"]),
+            "logging": translate_label(trap_data["logging"]),
+            "fire_marks": translate_label(trap_data["fire_marks"]),
+            "mining_related_activity": translate_label(trap_data["mining_related_activity"]),
+            "elevation": trap_data["elevation"],
+            "start_date": trap_data["start_date"],
+            "end_date": trap_data["end_date"],
+            "total_tsetse": trap_data["total_tsetse"],
             "plant_species": trap_plant_species.to_dict(orient="records"),
             "nb_plant_families": nb_plant_families,
         }
-        trap_data.to_file(os.path.join(Config.ASSETS_ROOT, "geojson", "traps", "{}.geojson".format(trap["code"])), driver="GeoJSON")
     # Clear output dir
     if os.path.exists("output"):
         shutil.rmtree("output")
@@ -157,6 +160,7 @@ if __name__ == '__main__':
             prefectures=prefectures,
             trap=individual_traps[index],
             locality=individual_traps[index]["locality"],
+            date=individual_traps[index]["date"],
             region=individual_traps[index]["region"],
             prefecture=individual_traps[index]["prefecture"],
             collectors=individual_traps[index]["collectors"],

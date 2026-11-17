@@ -22,6 +22,9 @@
                 </div>
                 <ul class="list-group list-group-flush">
                     <li class="list-group-item">
+                        <span><b>Date</b>: {{ date.strftime('%d/%m/%Y') }} </span>
+                    </li>
+                    <li class="list-group-item">
                         <span><b>Localité</b>: {{ locality }} </span>
                     </li>
                     <li class="list-group-item">
@@ -47,7 +50,7 @@
                         <span style="vertical-align: top;">🪰</span>
                     </li>
                     <li class="list-group-item">
-                        <span><b>Espèces de tsetse observées</b>: {{ total_tsetse_species }} </span>
+                        <span><b>Nombre d'espèces de tsetse observées</b>: {{ total_tsetse_species }} </span>
                     </li>
                     <li class="list-group-item">
                         <span><b>Nombre de femeles</b>: {{ nb_female }} </span>
@@ -56,6 +59,9 @@
                     <li class="list-group-item">
                         <span><b>Nombre de mâles</b>: {{ nb_male }} </span>
                         <span style="vertical-align: top;">♂️</span>
+                    </li>
+                    <li class="list-group-item">
+                        <span><b>Liste des espèces observées</b>: <em>Glossina palpalis</em></span>
                     </li>
                 </ul>
             </div>
@@ -83,8 +89,9 @@
                         <span style="vertical-align: top;">🌿</span>
                     </li>
                     <li class="list-group-item">
-                        <span><b>Altitude</b>: {{ trap["elevation"] }}m</span>
-                        <span style="vertical-align: top;">⛰️</span>
+                        <span><b>Altitude</b>: {% if trap["elevation"] is not none %}{{ trap["elevation"] }}m
+                                               <span style="vertical-align: top;">⛰️</span>
+                                               {% else %} Inconnu {% endif %}</span>
                     </li>
                     <li class="list-group-item">
                         <span><b>Cours d'eau au moment de la capture</b>: {{ trap["river"] }}</span>

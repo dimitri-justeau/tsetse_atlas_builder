@@ -19,6 +19,7 @@ def get_regions():
     regions = gpd.read_postgis(
         "SELECT * FROM region;", engine, geom_col="geometry"
     )
+    engine.dispose()
     return regions
 
 def get_prefectures(region_id):
@@ -26,6 +27,7 @@ def get_prefectures(region_id):
     prefectures = gpd.read_postgis(
         "SELECT * FROM prefecture WHERE region_id = {};".format(region_id), engine, geom_col="geometry"
     )
+    engine.dispose()
     return prefectures
 
 def get_all_prefectures():
@@ -33,6 +35,7 @@ def get_all_prefectures():
     prefectures = gpd.read_postgis(
         "SELECT * FROM prefecture;", engine, geom_col="geometry"
     )
+    engine.dispose()
     return prefectures
 
 ################################
@@ -50,6 +53,7 @@ def get_all_traps():
         GROUP BY tsetse_trap.id;
         """, engine, geom_col="location"
     )
+    engine.dispose()
     return traps
 
 def get_total_tsetse_species():
@@ -60,6 +64,7 @@ def get_total_tsetse_species():
         WHERE tsetse_catch.count > 0;
         """, engine
     )
+    engine.dispose()
     return res["nb_species"].iloc[0]
 
 def get_total_number_of_habitats():
@@ -69,6 +74,7 @@ def get_total_number_of_habitats():
         SELECT COUNT(DISTINCT habitat.vegetation) as nb_habitats FROM habitat;
         """, engine
     )
+    engine.dispose()
     return res["nb_habitats"].iloc[0]
 
 def get_total_number_of_plants_identifications():
@@ -78,6 +84,7 @@ def get_total_number_of_plants_identifications():
         SELECT COUNT(*) as nb_rows FROM trap_plant_species;
         """, engine
     )
+    engine.dispose()
     return res["nb_rows"].iloc[0]
 
 def get_all_plants_species():
@@ -89,6 +96,7 @@ def get_all_plants_species():
             GROUP BY taxon.id;
         """, engine
     )
+    engine.dispose()
     res.fillna("", inplace=True)
     res["powo"] = res["id"].apply(lambda x: get_powo_url(x))
     return res
@@ -112,6 +120,7 @@ def get_region_traps(region_id):
             GROUP BY tsetse_trap.id;
         """.format(region_id), engine, geom_col="location"
     )
+    engine.dispose()
     return traps
 
 def get_region_tsetse_species(region_id):
@@ -126,6 +135,7 @@ def get_region_tsetse_species(region_id):
             WHERE prefecture.region_id = {} AND tsetse_catch.count > 0;
         """.format(region_id), engine
     )
+    engine.dispose()
     return res["nb_species"].iloc[0]
 
 
@@ -141,6 +151,7 @@ def get_region_number_of_habitats(region_id):
             WHERE prefecture.region_id = {};
         """.format(region_id), engine
     )
+    engine.dispose()
     return res["nb_habitats"].iloc[0]
 
 def get_region_number_of_plants_identifications(region_id):
@@ -155,6 +166,7 @@ def get_region_number_of_plants_identifications(region_id):
             WHERE prefecture.region_id = {};
         """.format(region_id), engine
     )
+    engine.dispose()
     return res["nb_rows"].iloc[0]
 
 def get_region_plants_species(region_id):
@@ -171,6 +183,7 @@ def get_region_plants_species(region_id):
             GROUP BY taxon.id;
         """.format(region_id), engine
     )
+    engine.dispose()
     res.fillna("", inplace=True)
     res["powo"] = res["id"].apply(lambda x: get_powo_url(x))
     return res
@@ -192,6 +205,7 @@ def get_prefecture_traps(prefecture_id):
             GROUP BY tsetse_trap.id;
         """.format(prefecture_id), engine, geom_col="location"
     )
+    engine.dispose()
     return traps
 
 def get_prefecture_tsetse_species(prefecture_id):
@@ -205,6 +219,7 @@ def get_prefecture_tsetse_species(prefecture_id):
             WHERE sous_prefecture.prefecture_id = {} AND tsetse_catch.count > 0;
         """.format(prefecture_id), engine
     )
+    engine.dispose()
     return res["nb_species"].iloc[0]
 
 def get_prefecture_number_of_habitats(prefecture_id):
@@ -218,6 +233,7 @@ def get_prefecture_number_of_habitats(prefecture_id):
             WHERE sous_prefecture.prefecture_id = {};
         """.format(prefecture_id), engine
     )
+    engine.dispose()
     return res["nb_habitats"].iloc[0]
 
 def get_prefecture_number_of_plants_identifications(prefecture_id):
@@ -231,6 +247,7 @@ def get_prefecture_number_of_plants_identifications(prefecture_id):
             WHERE sous_prefecture.prefecture_id = {};
         """.format(prefecture_id), engine
     )
+    engine.dispose()
     return res["nb_rows"].iloc[0]
 
 def get_prefecture_plants_species(prefecture_id):
@@ -246,6 +263,7 @@ def get_prefecture_plants_species(prefecture_id):
             GROUP BY taxon.id;
         """.format(prefecture_id), engine
     )
+    engine.dispose()
     res.fillna("", inplace=True)
     res["powo"] = res["id"].apply(lambda x: get_powo_url(x))
     return res
@@ -259,12 +277,13 @@ def get_trap(trap_key):
     res = gpd.read_postgis(
         """
             SELECT tsetse_trap.*, habitat.*, SUM(tsetse_catch.count) as total_tsetse FROM tsetse_trap
-                INNER JOIN habitat ON tsetse_trap.id = habitat.trap_id
+                LEFT JOIN habitat ON tsetse_trap.id = habitat.trap_id
                 LEFT JOIN tsetse_catch ON tsetse_catch.trap_id = tsetse_trap.id
             WHERE tsetse_trap.code = '{}'
             GROUP BY (tsetse_trap.id, habitat.trap_id);
         """.format(trap_key), engine, geom_col="location"
     )
+    engine.dispose()
     res.drop(columns=["notes"], inplace=True)
     return res
 
@@ -272,7 +291,7 @@ def get_trap_general_info(trap_key):
     engine = get_engine()
     res = pd.read_sql(
         """
-            SELECT tsetse_trap.collectors as collectors, locality.name as locality, prefecture.name as prefecture, region.name as region FROM tsetse_trap
+            SELECT tsetse_trap.start_date as start_date, tsetse_trap.collectors as collectors, locality.name as locality, prefecture.name as prefecture, region.name as region FROM tsetse_trap
                 INNER JOIN locality ON tsetse_trap.locality_id = locality.id
                 INNER JOIN sous_prefecture ON locality.sous_prefecture_id = sous_prefecture.id
                 INNER JOIN prefecture ON sous_prefecture.prefecture_id = prefecture.id
@@ -280,6 +299,7 @@ def get_trap_general_info(trap_key):
             WHERE tsetse_trap.code = '{}';
         """.format(trap_key), engine
     )
+    engine.dispose()
     return res
 
 def get_trap_plant_species(trap_key):
@@ -292,6 +312,7 @@ def get_trap_plant_species(trap_key):
             WHERE tsetse_trap.code = '{}';
         """.format(trap_key), engine
     )
+    engine.dispose()
     res.fillna("", inplace=True)
     res["powo"] = res["id"].apply(lambda x: get_powo_url(x))
     return res
@@ -305,6 +326,7 @@ def get_trap_tsetse_species(trap_code):
             WHERE tsetse_trap.code = '{}' AND tsetse_catch.count > 0;
         """.format(trap_code), engine
     )
+    engine.dispose()
     return res["nb_species"].iloc[0]
 
 def get_trap_tsetse_males(trap_code):
@@ -316,6 +338,7 @@ def get_trap_tsetse_males(trap_code):
             WHERE tsetse_trap.code = '{}' AND tsetse_catch.sex = 'male';
         """.format(trap_code), engine
     )
+    engine.dispose()
     return res["nb_male"].iloc[0]
 
 def get_trap_tsetse_females(trap_code):
@@ -327,6 +350,7 @@ def get_trap_tsetse_females(trap_code):
             WHERE tsetse_trap.code = '{}' AND tsetse_catch.sex = 'female';
         """.format(trap_code), engine
     )
+    engine.dispose()
     return res["nb_female"].iloc[0]
 
 ################
@@ -340,6 +364,7 @@ def get_numeric_level(df, key):
         "moderate": 2,
         "high": 3,
         "very_high": 4,
+        None: None
     }
     res = df[key].apply(lambda x: correspondence[x]).iloc[0]
     return res
