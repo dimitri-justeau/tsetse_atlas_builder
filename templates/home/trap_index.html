@@ -42,7 +42,7 @@
         <div class="col pe-0">
             <div class="card">
                 <div class="card-header">
-                    <h5>Données entomologiques</h5>
+                    <h5>Données entomologiques {% if recurring %}(dernière capture){% endif %}</h5>
                 </div>
                 <ul class="list-group list-group-flush">
                     <li class="list-group-item">
@@ -50,10 +50,10 @@
                         <span style="vertical-align: top;">🪰</span>
                     </li>
                     <li class="list-group-item">
-                        <span><b>Nombre d'espèces de tsetse observées</b>: {{ total_tsetse_species }} </span>
+                        <span><b>Nombre d'espèces de tsetse observées</b>:{% if total_tsetse > 0 %}{{ total_tsetse_species }}{% else %}0{% endif %}</span>
                     </li>
                     <li class="list-group-item">
-                        <span><b>Nombre de femeles</b>: {{ nb_female }} </span>
+                        <span><b>Nombre de femelles</b>: {{ nb_female }} </span>
                         <span style="vertical-align: top;">♀️</span>
                     </li>
                     <li class="list-group-item">
@@ -61,12 +61,26 @@
                         <span style="vertical-align: top;">♂️</span>
                     </li>
                     <li class="list-group-item">
-                        <span><b>Liste des espèces observées</b>: <em>Glossina palpalis</em></span>
+                        <span><b>Liste des espèces observées</b>: {% if total_tsetse > 0 %}<em>Glossina palpalis</em>{% endif %}</span>
                     </li>
                 </ul>
             </div>
         </div>
     </div>
+
+    {% if recurring %}
+    <div class="row mb-3">
+        <div class="card" style="padding: 0;">
+            <div class="card-header">
+                <h5>Captures</h5>
+            </div>
+            <div id="bar-chart-container">
+                <canvas id="bar-chart"></canvas>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     <div class="row mb-3">
         <div class="col ps-0">
             <div class="card">
@@ -207,4 +221,7 @@
     var current = "{{ trap_code }}";
 </script>
 <script src="{{ root }}/{{ config.ASSETS_ROOT }}/js/trap.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
 {% endblock javascripts %}

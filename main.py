@@ -1,11 +1,18 @@
+import json
 import os.path
 import shutil
+from datetime import date, datetime
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader
 
 from config import Config
 from db_query import *
+
+def json_serial(obj):
+    if isinstance(obj, (datetime, date)):
+        return obj.isoformat()
+    raise TypeError(f"Type {type(obj)} not serializable")
 
 if __name__ == '__main__':
     # Load environment
@@ -23,6 +30,14 @@ if __name__ == '__main__':
             prefectures[r_id] = pd.DataFrame()
     ## Tsetse traps
     all_traps = get_all_traps()
+    all_follow_up = get_all_follow_up()
+    all_traps["recurrent"] = all_traps["code"].isin(all_follow_up["code"])
+    follow_up_details = all_follow_up.sort_values("start_date", ascending=False).groupby("code").groups
+    def update_latest_catch(row):
+        if row["recurrent"]:
+            return all_follow_up.iloc[follow_up_details[row["code"]][0]]["total_tsetse"]
+        return row["total_tsetse"]
+    all_traps["latest_total"] = all_traps.apply(lambda row: update_latest_catch(row), axis=1)
     # Export geojson
     ## All regions
     regions.to_file(os.path.join(Config.ASSETS_ROOT, "geojson/regions.geojson"), driver="GeoJSON")
@@ -32,7 +47,8 @@ if __name__ == '__main__':
     for index, region in regions.iterrows():
         r = regions[regions["name"] == region["name"]]
         r.to_file(os.path.join(Config.ASSETS_ROOT, "geojson", "regions", "r_{}.geojson".format(region["name"])), driver="GeoJSON")
-        r_traps = get_region_traps(region["id"])
+        # r_traps = get_region_traps(region["id"])
+        r_traps = all_traps[all_traps["region_id"] == region["id"]]
         region_traps[index] = r_traps
         r_traps.to_file(os.path.join(Config.ASSETS_ROOT, "geojson", "regions", "r_{}_traps.geojson".format(region["name"])), driver="GeoJSON")
     ## Individual prefectures
@@ -41,7 +57,8 @@ if __name__ == '__main__':
     for index, pref in all_prefectures.iterrows():
         p = all_prefectures[all_prefectures["name"] == pref["name"]]
         p.to_file(os.path.join(Config.ASSETS_ROOT, "geojson", "prefectures", "p_{}.geojson".format(pref["name"])), driver="GeoJSON")
-        p_traps = get_prefecture_traps(pref["id"])
+        # p_traps = get_prefecture_traps(pref["id"])
+        p_traps = all_traps[all_traps["prefecture_id"] == pref["id"]]
         prefecture_traps[index] = p_traps
         p_traps.to_file(os.path.join(Config.ASSETS_ROOT, "geojson", "prefectures", "p_{}_traps.geojson".format(pref["name"])), driver="GeoJSON")
     ## All tsetse traps
@@ -51,6 +68,8 @@ if __name__ == '__main__':
     Path(os.path.join(Config.ASSETS_ROOT, "geojson", "traps")).mkdir(exist_ok=True)
     for index, trap in all_traps.iterrows():
         trap_data_df = get_trap(trap["code"])
+        follow_up = get_trap_follow_up(trap["code"])
+        trap_data_df["follow_up"] = json.dumps(follow_up, default=json_serial)
         trap_data_df.to_file(os.path.join(Config.ASSETS_ROOT, "geojson", "traps", "{}.geojson".format(trap["code"])),
                           driver="GeoJSON")
         trap_data = trap_data_df.to_dict(orient="records")[0]
@@ -78,9 +97,13 @@ if __name__ == '__main__':
             "elevation": trap_data["elevation"],
             "start_date": trap_data["start_date"],
             "end_date": trap_data["end_date"],
-            "total_tsetse": trap_data["total_tsetse"],
+            "total_tsetse": trap_data["total_tsetse"] if len(follow_up) == 0 else follow_up[0]["total_tsetse"],
+            "nb_male": trap_data["nb_male"] if len(follow_up) == 0 else follow_up[0]["nb_male"],
+            "nb_female": trap_data["nb_female"] if len(follow_up) == 0 else follow_up[0]["nb_female"],
             "plant_species": trap_plant_species.to_dict(orient="records"),
             "nb_plant_families": nb_plant_families,
+            "follow_up": follow_up,
+            "recurring": len(follow_up) > 0
         }
     # Clear output dir
     if os.path.exists("output"):
@@ -95,7 +118,7 @@ if __name__ == '__main__':
         regions=regions,
         prefectures=prefectures,
         traps=all_traps,
-        total_tsetse=sum(all_traps["total_tsetse"]),
+        total_tsetse=sum(all_traps["latest_total"]),
         total_tsetse_species=get_total_tsetse_species(),
         nb_habitats=get_total_number_of_habitats(),
         nb_plant_identifications=get_total_number_of_plants_identifications(),
@@ -117,7 +140,7 @@ if __name__ == '__main__':
             prefectures=prefectures,
             region=region,
             traps=region_traps[index],
-            total_tsetse=sum(region_traps[index]["total_tsetse"]),
+            total_tsetse=sum(region_traps[index]["latest_total"]),
             total_tsetse_species=get_region_tsetse_species(region["id"]),
             nb_habitats=get_region_number_of_habitats(region["id"]),
             nb_plant_identifications=get_region_number_of_plants_identifications(region["id"]),
@@ -139,7 +162,7 @@ if __name__ == '__main__':
             prefectures=prefectures,
             prefecture=pref,
             traps=prefecture_traps[index],
-            total_tsetse=sum(prefecture_traps[index]["total_tsetse"]),
+            total_tsetse=sum(prefecture_traps[index]["latest_total"]),
             total_tsetse_species=get_prefecture_tsetse_species(pref["id"]),
             nb_habitats=get_prefecture_number_of_habitats(pref["id"]),
             nb_plant_identifications=get_prefecture_number_of_plants_identifications(pref["id"]),
@@ -159,6 +182,7 @@ if __name__ == '__main__':
             regions=regions,
             prefectures=prefectures,
             trap=individual_traps[index],
+            recurring=individual_traps[index]["recurring"],
             locality=individual_traps[index]["locality"],
             date=individual_traps[index]["date"],
             region=individual_traps[index]["region"],
@@ -167,8 +191,8 @@ if __name__ == '__main__':
             trap_code=trap["code"],
             total_tsetse=individual_traps[index]["total_tsetse"],
             total_tsetse_species=get_trap_tsetse_species(trap["code"]),
-            nb_male=get_trap_tsetse_males(trap["code"]),
-            nb_female=get_trap_tsetse_females(trap["code"]),
+            nb_male=individual_traps[index]["nb_male"],
+            nb_female=individual_traps[index]["nb_female"],
             plant_species=individual_traps[index]["plant_species"],
             plant_families=individual_traps[index]["nb_plant_families"],
             current="{}".format(trap["code"]),
