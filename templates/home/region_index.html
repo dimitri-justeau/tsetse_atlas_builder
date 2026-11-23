@@ -57,6 +57,21 @@
             </div>
         </div>
     </div>
+
+    {% if traps | length > 0 %}
+    <div class="row mb-3">
+        <div class="card" style="padding: 0;">
+            <div class="card-header">
+                <h5>Piègeages au cours du temps</h5>
+            </div>
+            <div id="bar-chart-container">
+                <canvas id="bar-chart"></canvas>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+
     <div class="row mb-3">
         <div class="col pe-0 ps-0">
             <div class="card">

@@ -32,12 +32,18 @@ if __name__ == '__main__':
     all_traps = get_all_traps()
     all_follow_up = get_all_follow_up()
     all_traps["recurrent"] = all_traps["code"].isin(all_follow_up["code"])
-    follow_up_details = all_follow_up.sort_values("start_date", ascending=False).groupby("code").groups
+    follow_up_details = all_follow_up.sort_values("start_date", ascending=True).groupby("code").groups
+    def all_catch_dates(row):
+        all_catches = [row["start_date"], ]
+        if row["recurrent"]:
+            all_catches += [all_follow_up.iloc[i]["start_date"] for i in follow_up_details[row["code"]]]
+        return json.dumps(all_catches, default=json_serial)
     def update_latest_catch(row):
         if row["recurrent"]:
-            return all_follow_up.iloc[follow_up_details[row["code"]][0]]["total_tsetse"]
+            return all_follow_up.iloc[follow_up_details[row["code"]][-1]]["total_tsetse"]
         return row["total_tsetse"]
     all_traps["latest_total"] = all_traps.apply(lambda row: update_latest_catch(row), axis=1)
+    all_traps["all_catch_start_dates"] = all_traps.apply(lambda row: all_catch_dates(row), axis=1)
     # Export geojson
     ## All regions
     regions.to_file(os.path.join(Config.ASSETS_ROOT, "geojson/regions.geojson"), driver="GeoJSON")
