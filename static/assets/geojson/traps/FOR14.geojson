@@ -1,0 +1,8 @@
+{
+"type": "FeatureCollection",
+"name": "FOR14",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { "id": 234, "code": "FOR14", "start_date": "2026-11-27", "end_date": "2026-11-29", "locality_id": 37, "collectors": "Kagbadouno M, Justeau-Allaire D, Conté Y", "trap_id": null, "zone": null, "vegetation": null, "soil_main": null, "soil_secondary": null, "river": null, "waste_pollution": null, "anthropization": null, "phytosanitary_products": null, "livestock": null, "logging": null, "fire_marks": null, "mining_related_activity": null, "elevation": null, "total_tsetse": 2, "nb_male": 2, "nb_female": 0, "follow_up": [ ] }, "geometry": { "type": "Point", "coordinates": [ -12.889688, 9.511038 ] } }
+]
+}
